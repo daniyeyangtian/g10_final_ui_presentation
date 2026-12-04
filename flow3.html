@@ -1,0 +1,1356 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>M-Discover · Flow 3: Decide whether to attend again</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+/* M-Discover prototype — cool palette, mobile-first */
+:root {
+  --bg: oklch(0.972 0.01 250);
+  --surface: #fff;
+  --surface-2: oklch(0.955 0.014 255);
+  --ink: oklch(0.23 0.035 265);
+  --ink-2: oklch(0.42 0.03 262);
+  --muted: oklch(0.55 0.025 260);
+  --line: oklch(0.9 0.015 258);
+  --line-strong: oklch(0.72 0.03 260);
+
+  --primary: oklch(0.55 0.23 268);
+  --primary-hover: oklch(0.5 0.23 268);
+  --primary-soft: oklch(0.94 0.04 270);
+  --primary-ink: oklch(0.42 0.2 268);
+
+  --mint: oklch(0.92 0.07 170);
+  --mint-ink: oklch(0.42 0.1 172);
+  --sky: oklch(0.93 0.05 230);
+  --sky-ink: oklch(0.42 0.11 238);
+  --lilac: oklch(0.93 0.05 300);
+  --lilac-ink: oklch(0.45 0.15 300);
+  --slate-soft: oklch(0.93 0.01 260);
+
+  --success: oklch(0.6 0.14 165);
+  --success-soft: oklch(0.94 0.05 165);
+
+  --shadow-sm: 0 0 0 1px oklch(0.3 0.04 265 / 0.06), 0 1px 2px oklch(0.3 0.04 265 / 0.06), 0 2px 6px oklch(0.3 0.04 265 / 0.04);
+  --shadow-md: 0 0 0 1px oklch(0.3 0.04 265 / 0.06), 0 2px 4px oklch(0.3 0.04 265 / 0.06), 0 10px 24px oklch(0.3 0.04 265 / 0.08);
+
+  --r-card: 20px;
+  --r-inner: 12px;
+  --r-btn: 14px;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background:
+    radial-gradient(60rem 30rem at 110% -10%, oklch(0.9 0.08 270 / 0.55), transparent 60%),
+    radial-gradient(40rem 30rem at -20% 110%, oklch(0.92 0.08 175 / 0.5), transparent 60%),
+    var(--bg);
+  min-height: 100dvh;
+}
+button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { text-wrap: balance; letter-spacing: -0.02em; }
+p { text-wrap: pretty; }
+
+/* ---------- Device shell ---------- */
+.device {
+  max-width: 440px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  background: var(--bg);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+@media (min-width: 560px) {
+  body { padding: 28px 0; }
+  .device {
+    min-height: calc(100dvh - 56px);
+    border-radius: 32px;
+    box-shadow: var(--shadow-md), 0 30px 60px oklch(0.3 0.05 265 / 0.12);
+    border: 1px solid transparent;
+    overflow: clip;
+  }
+}
+
+/* ---------- Top bar ---------- */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: oklch(0.972 0.01 250 / 0.88);
+  backdrop-filter: saturate(1.4) blur(14px);
+  -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  padding: calc(12px + env(safe-area-inset-top)) 16px 10px;
+  border-bottom: 1px solid var(--line);
+}
+.brand-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.brand {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: none; border: 0; padding: 4px 0; cursor: pointer;
+  font-weight: 800; font-size: 18px; letter-spacing: -0.03em;
+}
+.brand-mark {
+  width: 22px; height: 22px; border-radius: 8px;
+  background: conic-gradient(from 200deg, var(--primary), oklch(0.75 0.15 200), oklch(0.8 0.14 165), var(--primary));
+  box-shadow: inset 0 0 0 5px oklch(1 0 0 / 0.0);
+  position: relative;
+}
+.brand-mark::after {
+  content: ""; position: absolute; inset: 6px; border-radius: 3px; background: var(--bg);
+}
+.proto-pill {
+  font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--sky-ink); background: var(--sky); padding: 4px 9px; border-radius: 999px;
+}
+
+/* Segmented tabs: outer radius 14 = inner 10 + padding 4 */
+.tabs {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  background: var(--surface-2);
+  padding: 4px; border-radius: 14px; gap: 2px;
+}
+.tab {
+  border: 0; background: transparent; cursor: pointer;
+  padding: 9px 4px; border-radius: 10px;
+  font-size: 13px; font-weight: 600; color: var(--muted);
+  transition-property: background-color, color;
+  transition-duration: 150ms; transition-timing-function: ease-out;
+  min-height: 40px;
+}
+.tab[aria-current="page"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); }
+@media (hover: hover) { .tab:not([aria-current="page"]):hover { color: var(--ink); } }
+
+/* ---------- View ---------- */
+main { flex: 1; padding: 18px 16px 40px; outline: none; }
+.screen { display: flex; flex-direction: column; gap: 16px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .screen { animation: screen-in 260ms var(--ease) both; }
+  @keyframes screen-in { from { opacity: 0; translate: 0 8px; } }
+  .stagger > * { animation: stagger-in 300ms ease-out both; }
+  .stagger > *:nth-child(2) { animation-delay: 100ms; }
+  .stagger > *:nth-child(3) { animation-delay: 200ms; }
+  .stagger > *:nth-child(4) { animation-delay: 300ms; }
+  @keyframes stagger-in { from { opacity: 0; translate: 0 12px; filter: blur(4px); } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .screen, .stagger > * { animation: fade-in 200ms ease-out both; }
+  @keyframes fade-in { from { opacity: 0; } }
+}
+
+/* ---------- Type helpers ---------- */
+.eyebrow { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--primary-ink); }
+.title { font-size: 26px; line-height: 1.15; font-weight: 800; }
+.title-sm { font-size: 20px; line-height: 1.2; font-weight: 800; }
+.lead { font-size: 15px; line-height: 1.5; color: var(--ink-2); }
+.small { font-size: 13px; line-height: 1.45; color: var(--muted); }
+.section-label { font-size: 13px; font-weight: 700; color: var(--ink-2); margin-top: 4px; }
+.optional { font-weight: 500; color: var(--muted); }
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; padding: 0 18px; border-radius: var(--r-btn);
+  border: 1px solid transparent; cursor: pointer;
+  font-size: 15px; font-weight: 700; letter-spacing: -0.01em;
+  transition-property: scale, background-color, color, box-shadow, opacity;
+  transition-duration: 150ms; transition-timing-function: ease-out;
+  text-decoration: none;
+}
+.btn svg { width: 18px; height: 18px; flex: none; }
+.btn.icon-end { padding-inline-end: 16px; }
+.btn.icon-start { padding-inline-start: 16px; }
+.btn:not(:disabled):active { scale: 0.96; }
+@media (prefers-reduced-motion: reduce) { .btn:not(:disabled):active { scale: 1; opacity: 0.85; } }
+.btn:disabled { cursor: not-allowed; opacity: 0.45; }
+.btn:focus-visible, .chip:focus-visible, .tab:focus-visible, .card-btn:focus-visible, .linkish:focus-visible, .brand:focus-visible, .seg button:focus-visible {
+  outline: 2px solid var(--primary); outline-offset: 2px;
+}
+
+.btn-primary { background: var(--primary); color: #fff; box-shadow: 0 1px 2px oklch(0.4 0.2 268 / 0.3), 0 6px 16px oklch(0.55 0.23 268 / 0.28); }
+@media (hover: hover) { .btn-primary:not(:disabled):hover { background: var(--primary-hover); } }
+.btn-secondary { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); }
+@media (hover: hover) { .btn-secondary:not(:disabled):hover { background: var(--surface-2); } }
+.btn-ghost { background: transparent; color: var(--primary-ink); }
+@media (hover: hover) { .btn-ghost:not(:disabled):hover { background: var(--primary-soft); } }
+.btn-sm { min-height: 40px; padding: 0 14px; font-size: 14px; border-radius: 12px; }
+.btn-block { width: 100%; }
+.btn.is-on { background: var(--success-soft); color: var(--mint-ink); box-shadow: inset 0 0 0 1.5px oklch(0.6 0.14 165 / 0.5); }
+
+.linkish {
+  background: none; border: 0; padding: 6px 0; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 14px; font-weight: 600; color: var(--primary-ink);
+  min-height: 40px;
+}
+.linkish svg { width: 18px; height: 18px; }
+
+.back-row { display: flex; align-items: center; justify-content: space-between; margin: -6px 0 -6px; }
+
+.actions { display: flex; flex-direction: column; gap: 10px; }
+.actions-row { display: flex; gap: 10px; }
+.actions-row > * { flex: 1; }
+.sticky-cta {
+  position: sticky; bottom: 0; margin: 4px -16px -40px; padding: 14px 16px calc(18px + env(safe-area-inset-bottom));
+  background: linear-gradient(to top, var(--bg) 70%, oklch(0.972 0.01 250 / 0));
+}
+
+/* ---------- Cards ---------- */
+.card {
+  background: var(--surface); border-radius: var(--r-card);
+  box-shadow: var(--shadow-sm); border: 1px solid transparent;
+  padding: 16px;
+}
+.card-btn {
+  display: block; width: 100%; text-align: start; cursor: pointer;
+  transition-property: scale, box-shadow; transition-duration: 150ms; transition-timing-function: ease-out;
+}
+.card-btn:not(:disabled):active { scale: 0.98; }
+@media (prefers-reduced-motion: reduce) { .card-btn:not(:disabled):active { scale: 1; } }
+@media (hover: hover) { .card-btn:hover { box-shadow: var(--shadow-md); } }
+
+/* Task cards on landing */
+.task-card { display: grid; grid-template-columns: 48px 1fr; gap: 14px; align-items: start; }
+.task-num {
+  width: 48px; height: 48px; border-radius: 14px;
+  display: grid; place-items: center; font-weight: 800; font-size: 18px;
+}
+.task-card h3 { font-size: 17px; font-weight: 700; margin-bottom: 4px; }
+.task-card p { font-size: 14px; line-height: 1.45; color: var(--ink-2); margin-bottom: 12px; }
+.tone-mint { background: var(--mint); color: var(--mint-ink); }
+.tone-sky { background: var(--sky); color: var(--sky-ink); }
+.tone-lilac { background: var(--lilac); color: var(--lilac-ink); }
+.tone-indigo { background: var(--primary-soft); color: var(--primary-ink); }
+
+.hero {
+  border-radius: 24px; padding: 20px;
+  background:
+    radial-gradient(18rem 12rem at 100% 0%, oklch(0.82 0.13 190 / 0.6), transparent 70%),
+    linear-gradient(135deg, var(--primary), oklch(0.5 0.2 285));
+  color: #fff; display: flex; flex-direction: column; gap: 8px;
+}
+.hero .eyebrow { color: oklch(0.92 0.06 200); }
+.hero .title { color: #fff; }
+.hero p { color: oklch(0.95 0.02 270); font-size: 15px; line-height: 1.5; }
+
+/* Task banner (for test facilitation) — outer 16 = inner 10 + padding 6 */
+.taskbar {
+  background: var(--surface); border-radius: 16px; padding: 6px;
+  box-shadow: var(--shadow-sm); border: 1px solid transparent;
+}
+.taskbar-inner {
+  background: var(--primary-soft); border-radius: 10px; padding: 10px 12px;
+  display: flex; gap: 10px; align-items: flex-start;
+}
+.taskbar-inner svg { width: 18px; height: 18px; color: var(--primary-ink); flex: none; margin-top: 1px; }
+.taskbar-inner b { display: block; font-size: 12px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--primary-ink); margin-bottom: 2px; }
+.taskbar-inner p { font-size: 14px; line-height: 1.45; color: var(--ink); }
+.taskbar-inner .linkish { min-height: 28px; padding: 0; font-size: 12px; margin-left: auto; flex: none; }
+
+/* ---------- Progress ---------- */
+.progress { display: flex; align-items: center; gap: 10px; }
+.progress-track { flex: 1; height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--primary), oklch(0.72 0.15 195)); transition: width 300ms var(--ease); }
+.progress span { font-size: 12px; font-weight: 700; color: var(--muted); }
+
+/* ---------- Chips ---------- */
+.chip-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.chip-list { display: flex; flex-direction: column; gap: 8px; }
+.chip {
+  display: flex; align-items: center; gap: 10px;
+  min-height: 56px; padding: 10px 14px; border-radius: 16px;
+  background: var(--surface); border: 1.5px solid var(--line); cursor: pointer;
+  text-align: start; font-size: 15px; font-weight: 600;
+  transition-property: background-color, border-color, color, scale;
+  transition-duration: 150ms; transition-timing-function: ease-out;
+}
+.chip:not(:disabled):active { scale: 0.96; }
+@media (prefers-reduced-motion: reduce) { .chip:not(:disabled):active { scale: 1; } }
+@media (hover: hover) { .chip:not([aria-pressed="true"]):not([aria-checked="true"]):hover { border-color: var(--line-strong); } }
+.chip .chip-icon {
+  width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; flex: none;
+  background: var(--surface-2); color: var(--ink-2);
+  transition-property: background-color, color; transition-duration: 150ms;
+}
+.chip .chip-icon svg { width: 18px; height: 18px; }
+.chip .chip-check { margin-left: auto; width: 22px; height: 22px; border-radius: 99px; border: 1.5px solid var(--line-strong); display: grid; place-items: center; flex: none; color: transparent; transition-property: background-color, border-color, color; transition-duration: 150ms; }
+.chip .chip-check svg { width: 14px; height: 14px; }
+.chip[aria-pressed="true"], .chip[aria-checked="true"] { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-ink); }
+.chip[aria-pressed="true"] .chip-icon, .chip[aria-checked="true"] .chip-icon { background: var(--primary); color: #fff; }
+.chip[aria-pressed="true"] .chip-check, .chip[aria-checked="true"] .chip-check { background: var(--primary); border-color: var(--primary); color: #fff; }
+.chip-grid .chip { flex-direction: column; align-items: flex-start; min-height: 96px; position: relative; padding: 14px; }
+.chip-grid .chip .chip-check { position: absolute; top: 12px; right: 12px; margin: 0; }
+.chip-sub { display: block; font-size: 12px; font-weight: 500; color: var(--muted); margin-top: 2px; }
+.chip[aria-pressed="true"] .chip-sub, .chip[aria-checked="true"] .chip-sub { color: var(--primary-ink); }
+
+.selected-note { font-size: 13px; font-weight: 600; color: var(--primary-ink); min-height: 18px; }
+
+/* ---------- Segmented control (sort) — outer 14 = 10 + 4 ---------- */
+.seg { display: inline-flex; background: var(--surface-2); padding: 4px; border-radius: 14px; gap: 2px; }
+.seg button { border: 0; background: transparent; padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; min-height: 36px; display: inline-flex; align-items: center; gap: 6px; transition-property: background-color, color; transition-duration: 150ms; }
+.seg button svg { width: 15px; height: 15px; }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); }
+.toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+
+/* ---------- Tags & meta ---------- */
+.tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag { font-size: 12px; font-weight: 700; padding: 4px 9px; border-radius: 99px; background: var(--slate-soft); color: var(--ink-2); display: inline-flex; align-items: center; gap: 4px; }
+.tag svg { width: 13px; height: 13px; }
+.tag.good { background: var(--success-soft); color: var(--mint-ink); }
+.tag.warn { background: oklch(0.94 0.03 250); color: var(--sky-ink); }
+.tag.indigo { background: var(--primary-soft); color: var(--primary-ink); }
+.tag.lilac { background: var(--lilac); color: var(--lilac-ink); }
+
+.meta { display: flex; flex-direction: column; gap: 8px; }
+.meta-row { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.4; color: var(--ink-2); }
+.meta-row svg { width: 18px; height: 18px; color: var(--muted); flex: none; margin-top: 1px; }
+.meta-row b { color: var(--ink); font-weight: 650; }
+
+/* Club card */
+.club-card { display: flex; flex-direction: column; gap: 12px; }
+.club-head { display: flex; gap: 12px; align-items: center; }
+.club-avatar { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; flex: none; }
+.club-avatar svg { width: 24px; height: 24px; }
+.club-head h3 { font-size: 17px; font-weight: 750; line-height: 1.2; }
+.club-head .small { margin-top: 2px; }
+/* Match reason: outer 20 card; inner block r 12 with its own padding */
+.match {
+  background: linear-gradient(135deg, var(--primary-soft), oklch(0.95 0.035 200));
+  border-radius: var(--r-inner); padding: 10px 12px;
+  display: flex; gap: 8px; font-size: 14px; line-height: 1.45; color: var(--ink);
+}
+.match svg { width: 18px; height: 18px; color: var(--primary); flex: none; margin-top: 1px; }
+.match b { color: var(--primary-ink); }
+.rank { font-size: 12px; font-weight: 800; color: var(--muted); margin-left: auto; align-self: flex-start; }
+
+/* Photos */
+.photos { display: grid; grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; gap: 6px; height: 180px; }
+.photo {
+  border-radius: 14px; display: grid; place-items: center; position: relative; overflow: hidden;
+  outline: 1px solid oklch(0 0 0 / 0.1); outline-offset: -1px;
+}
+.photo:first-child { grid-row: span 2; }
+.photo svg { width: 28px; height: 28px; opacity: 0.55; }
+.photo span { position: absolute; left: 8px; bottom: 6px; font-size: 11px; font-weight: 700; opacity: 0.7; }
+.ph-a { background: linear-gradient(140deg, oklch(0.86 0.1 170), oklch(0.78 0.1 200)); color: oklch(0.35 0.08 190); }
+.ph-b { background: linear-gradient(140deg, oklch(0.88 0.07 230), oklch(0.8 0.1 260)); color: oklch(0.35 0.1 260); }
+.ph-c { background: linear-gradient(140deg, oklch(0.9 0.06 290), oklch(0.82 0.09 270)); color: oklch(0.38 0.12 285); }
+
+.fresh { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 650; padding: 6px 10px; border-radius: 99px; align-self: flex-start; }
+.fresh svg { width: 15px; height: 15px; }
+.fresh.ok { background: var(--success-soft); color: var(--mint-ink); }
+.fresh.old { background: var(--slate-soft); color: var(--ink-2); }
+
+.event-item { display: flex; gap: 12px; align-items: stretch; }
+.date-block { width: 56px; flex: none; border-radius: 14px; background: var(--primary-soft); color: var(--primary-ink); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px 0; }
+.date-block .m { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.date-block .d { font-size: 22px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.date-block .w { font-size: 11px; font-weight: 600; opacity: 0.8; }
+.event-item h4 { margin: 0 0 4px; font-size: 16px; font-weight: 700; }
+.event-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.chev { align-self: center; color: var(--muted); width: 20px; height: 20px; }
+
+/* Info blocks */
+.info { border-radius: var(--r-inner); padding: 12px 14px; display: flex; gap: 10px; font-size: 14px; line-height: 1.5; }
+.info svg { width: 20px; height: 20px; flex: none; margin-top: 1px; }
+.info b { display: block; font-size: 13px; margin-bottom: 2px; }
+.info.mint { background: var(--success-soft); color: oklch(0.32 0.07 172); }
+.info.sky { background: var(--sky); color: oklch(0.32 0.08 240); }
+.info.lilac { background: var(--lilac); color: oklch(0.34 0.1 300); }
+
+.detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.detail { background: var(--surface-2); border-radius: var(--r-inner); padding: 10px 12px; }
+.detail .k { font-size: 12px; font-weight: 600; color: var(--muted); display: flex; align-items: center; gap: 5px; }
+.detail .k svg { width: 14px; height: 14px; }
+.detail .v { font-size: 14px; font-weight: 700; margin-top: 3px; line-height: 1.35; }
+.detail.wide { grid-column: span 2; }
+
+/* Success */
+.success { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px 0 4px; }
+.success-icon { width: 72px; height: 72px; border-radius: 24px; display: grid; place-items: center; background: var(--success); color: #fff; box-shadow: 0 10px 24px oklch(0.6 0.14 165 / 0.35); margin-bottom: 6px; }
+.success-icon svg { width: 36px; height: 36px; }
+.success-icon.neutral { background: var(--primary); box-shadow: 0 10px 24px oklch(0.55 0.23 268 / 0.3); }
+.success-icon.quiet { background: var(--slate-soft); color: var(--ink-2); box-shadow: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .success-icon { animation: pop 420ms var(--ease) both; }
+  @keyframes pop { from { scale: 0.6; opacity: 0; filter: blur(4px); } }
+}
+
+/* Toggle rows (calendar / reminder) */
+.toggle-row { display: flex; align-items: center; gap: 12px; }
+.toggle-row .ti { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--surface-2); color: var(--ink-2); flex: none; transition-property: background-color, color; transition-duration: 150ms; }
+.toggle-row .ti svg { width: 20px; height: 20px; }
+.toggle-row .tt { flex: 1; min-width: 0; }
+.toggle-row .tt b { display: block; font-size: 15px; }
+.toggle-row .tt span { font-size: 13px; color: var(--muted); }
+.toggle-row.on .ti { background: var(--success); color: #fff; }
+.toggle-row.on .tt span { color: var(--mint-ink); font-weight: 600; }
+.divider { height: 1px; background: var(--line); margin: 12px 0; }
+
+/* Message (W3) */
+.msg { display: flex; gap: 10px; align-items: flex-end; }
+.msg-avatar { width: 36px; height: 36px; border-radius: 99px; flex: none; display: grid; place-items: center; font-weight: 800; font-size: 14px; background: var(--mint); color: var(--mint-ink); }
+.bubble { background: var(--surface); border-radius: 20px 20px 20px 6px; padding: 14px 16px; box-shadow: var(--shadow-sm); border: 1px solid transparent; font-size: 15px; line-height: 1.5; }
+.bubble .from { font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+.new-dot { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--primary-ink); }
+.new-dot::before { content: ""; width: 8px; height: 8px; border-radius: 99px; background: var(--primary); }
+
+/* Empty */
+.empty { text-align: center; padding: 22px 16px; border-radius: var(--r-card); border: 1.5px dashed var(--line-strong); color: var(--muted); font-size: 14px; line-height: 1.5; }
+.empty b { display: block; color: var(--ink-2); margin-bottom: 4px; font-size: 15px; }
+
+.disclaimer { font-size: 12px; color: var(--muted); text-align: center; line-height: 1.5; padding-top: 4px; }
+.count { font-size: 12px; font-weight: 800; background: var(--primary); color: #fff; border-radius: 99px; padding: 1px 7px; margin-left: 4px; font-variant-numeric: tabular-nums; }
+
+/* ---------- Toast ---------- */
+.toast {
+  position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 50;
+  translate: -50% 0;
+  display: inline-flex; align-items: center; gap: 8px;
+  background: var(--ink); color: #fff; padding: 11px 16px; border-radius: 14px;
+  font-size: 14px; font-weight: 650; white-space: nowrap;
+  box-shadow: 0 10px 30px oklch(0.2 0.04 265 / 0.3);
+  opacity: 0; pointer-events: none;
+  transition-property: opacity, translate; transition-duration: 150ms; transition-timing-function: ease-out;
+}
+.toast svg { width: 18px; height: 18px; color: oklch(0.82 0.13 165); }
+.toast.show { opacity: 1; transition-duration: 250ms; }
+@media (prefers-reduced-motion: no-preference) {
+  .toast { translate: -50% 12px; }
+  .toast.show { translate: -50% 0; }
+}
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.flow-tools { display: flex; align-items: center; gap: 4px; }
+.flow-tools .btn-sm { min-height: 36px; padding: 0 10px; font-size: 13px; }
+.flow-tools .btn svg { width: 15px; height: 15px; }
+
+/* Task-complete card (flow pages only) */
+.finish { display: flex; flex-direction: column; gap: 12px; box-shadow: var(--shadow-sm), inset 0 0 0 1.5px oklch(0.6 0.14 165 / 0.45); }
+.finish-head { display: flex; gap: 12px; align-items: center; }
+.finish-head b { display: block; font-size: 15px; }
+.finish-head span:not(.finish-icon) { font-size: 13px; line-height: 1.4; color: var(--ink-2); }
+.finish-icon { width: 36px; height: 36px; border-radius: 12px; flex: none; display: grid; place-items: center; background: var(--success); color: #fff; }
+.finish-icon svg { width: 20px; height: 20px; }
+a.btn { text-decoration: none; }
+
+/* ---------- Research-driven additions (Dec 2026) ---------- */
+/* Availability method picker: full-width segmented control, outer 14 = inner 10 + 4 */
+.seg-fill { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; }
+.seg-fill button { justify-content: center; padding: 8px 6px; font-size: 13px; }
+
+/* Free/busy privacy card: outer 20 (card) wraps r12 inner pieces */
+.privacy-card { display: flex; flex-direction: column; gap: 12px; }
+.privacy-head { display: flex; gap: 12px; align-items: flex-start; }
+.privacy-head b { display: block; font-size: 15px; margin-bottom: 2px; }
+.privacy-head span:not(.privacy-icon) { font-size: 13px; line-height: 1.45; color: var(--ink-2); }
+.privacy-icon { width: 36px; height: 36px; border-radius: 12px; flex: none; display: grid; place-items: center; background: var(--primary-soft); color: var(--primary-ink); }
+.privacy-icon.on { background: var(--success); color: #fff; }
+.privacy-icon svg { width: 18px; height: 18px; }
+
+/* Data-freshness cues (A13) */
+.active-note { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 12px; font-weight: 600; color: var(--mint-ink); }
+.active-note svg { width: 14px; height: 14px; flex: none; }
+.source-line { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); margin-top: -8px; }
+.source-line svg { width: 14px; height: 14px; flex: none; }
+
+/* Inline text button inside a sentence */
+.linkish.inline-link { min-height: 0; padding: 0; font-size: inherit; display: inline; text-decoration: underline; text-underline-offset: 2px; }
+
+</style>
+</head>
+<body>
+  <div class="device">
+    <header class="topbar">
+      <div class="brand-row">
+        <button class="brand" data-action="home" aria-label="M-Discover prototype home">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span>M-Discover</span>
+        </button>
+        <span class="proto-pill">Prototype</span>
+      </div>
+      <nav class="tabs" aria-label="Main">
+        <button class="tab" data-action="tab" data-tab="discover">Discover Clubs</button>
+        <button class="tab" data-action="tab" data-tab="events">Events</button>
+        <button class="tab" data-action="tab" data-tab="plans">My Plans</button>
+      </nav>
+    </header>
+
+    <main id="view" tabindex="-1"></main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </div>
+  <script>window.FLOW = 3;</script>
+  <script>
+/* M-Discover — clickable prototype. All data is fictional sample content. */
+
+/* ---------- Icons (stroke 2, currentColor) ---------- */
+const P = {
+  leaf: '<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>',
+  palette: '<circle cx="13.5" cy="6.5" r="1"/><circle cx="17.5" cy="10.5" r="1"/><circle cx="8.5" cy="7.5" r="1"/><circle cx="6.5" cy="12.5" r="1"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.84-.44-1.13-.29-.29-.44-.65-.44-1.13a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.56-2.5 5.56-5.55C21.97 6.01 17.46 2 12 2z"/>',
+  hand: '<path d="M11 14h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 16"/><path d="m7 20 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9"/><path d="m2 15 6 6"/><path d="M19.5 8.5c.7-.7 1.5-1.6 1.5-2.7A2.73 2.73 0 0 0 16 4a2.78 2.78 0 0 0-5 1.8c0 1.2.8 2 1.5 2.8L16 12Z"/>',
+  code: '<path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/>',
+  globe: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+  moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+  calendar: '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  calcheck: '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/>',
+  walk: '<circle cx="13" cy="4" r="1.5"/><path d="m7 21 3-6 3 2v4"/><path d="M10 15 9 9l4-2 3 4 3 1"/><path d="m9 9-3 2v3"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  pin: '<path d="M20 10c0 4.99-5.54 10.19-7.4 11.8a1 1 0 0 1-1.2 0C9.54 20.19 4 14.99 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+  video: '<path d="m16 13 5.2 3.5a.5.5 0 0 0 .8-.4V7.9a.5.5 0 0 0-.8-.4L16 11"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  arrowR: '<path d="M5 12h14M12 5l7 7-7 7"/>',
+  arrowL: '<path d="M19 12H5M12 19l-7-7 7-7"/>',
+  chevR: '<path d="m9 18 6-6-6-6"/>',
+  bookmark: '<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>',
+  bookmarkFill: '<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" fill="currentColor"/>',
+  sparkle: '<path d="M9.94 15.5A2 2 0 0 0 8.5 14.06l-6.14-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.14a.5.5 0 0 1 .96 0L14.06 8.5A2 2 0 0 0 15.5 9.94l6.14 1.58a.5.5 0 0 1 0 .96L15.5 14.06a2 2 0 0 0-1.44 1.44l-1.58 6.14a.5.5 0 0 1-.96 0z"/>',
+  shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+  history: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+  bus: '<path d="M8 6v6M15 6v6M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/>',
+  bell: '<path d="M10.27 21a2 2 0 0 0 3.46 0"/><path d="M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.41 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33"/>',
+  bellOn: '<path d="M10.27 21a2 2 0 0 0 3.46 0"/><path d="M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.41 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33"/><path d="M4 2C2.8 3.7 2 5.7 2 8M22 8c0-2.3-.8-4.3-2-6"/>',
+  wallet: '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
+  lock: '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+  pen: '<path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/>',
+  filter: '<path d="M10 20a1 1 0 0 0 .55.89l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .52-1.34L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.74 1.67l7.22 7.99A2 2 0 0 1 10 14z"/>',
+  info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+  smile: '<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/>',
+  image: '<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/>',
+  flag: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>',
+  hourglass: '<path d="M5 22h14M5 2h14M17 22v-4.17a2 2 0 0 0-.59-1.42L12 12l-4.41 4.41A2 2 0 0 0 7 17.83V22M7 2v4.17a2 2 0 0 0 .59 1.42L12 12l4.41-4.41A2 2 0 0 0 17 6.17V2"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  sort: '<path d="m3 16 4 4 4-4M7 20V4M21 8l-4-4-4 4M17 4v16"/>',
+  message: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
+  refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+};
+const ic = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n] || ''}</svg>`;
+
+/* ---------- Sample data ---------- */
+const INTERESTS = [
+  { id: 'Outdoors', icon: 'leaf', sub: 'Hikes, gardens, fresh air' },
+  { id: 'Art & Design', icon: 'palette', sub: 'Make, sketch, create' },
+  { id: 'Volunteering', icon: 'hand', sub: 'Give back on campus' },
+  { id: 'Technology', icon: 'code', sub: 'Build, code, tinker' },
+  { id: 'Cultural Exchange', icon: 'globe', sub: 'Food, language, friends' },
+];
+const AVAIL = [
+  { id: 'Weekday daytime', icon: 'sun', sub: 'Mon–Fri, before 5 PM' },
+  { id: 'Weekday evenings', icon: 'moon', sub: 'Mon–Fri, after 5 PM' },
+  { id: 'Weekends', icon: 'calendar', sub: 'Sat & Sun' },
+];
+const TRAVEL = [
+  { id: 15, label: 'Within 15 minutes' },
+  { id: 30, label: 'Within 30 minutes' },
+  { id: 999, label: 'Any distance' },
+];
+const NIGHT = ['Yes', 'No', 'Not sure'];
+
+const INTEREST_PHRASE = {
+  'Outdoors': 'outdoor activities', 'Art & Design': 'art & design', 'Volunteering': 'volunteering',
+  'Technology': 'technology', 'Cultural Exchange': 'cultural exchange',
+};
+
+const CLUBS = {
+  green: {
+    id: 'green', name: 'Campus Green Team', icon: 'leaf', tone: 'tone-mint',
+    tags: ['Outdoors', 'Volunteering'], slot: 'Weekday evenings', evening: true,
+    next: 'Wednesday, 6:00 PM', place: 'Near the Student Union', mins: 5, format: 'In person',
+    members: 42, vibe: ['Casual', 'Hands-on', 'Beginner-friendly'],
+    desc: 'We care for the campus garden, run tree-planting days and organize small clean-ups around campus.',
+    atmos: 'Relaxed and chatty — most people come alone the first time. Expect music, snacks and lots of dirt under fingernails.',
+    confirmed: true, updated: 'Updated 2 days ago by club officers',
+    cost: 'Free', commitment: '1.5 hrs / week', lateBus: 'Shuttle until 11 PM',
+    source: 'Posted by club officers in M-Discover',
+    events: ['garden1', 'garden2'],
+  },
+  code: {
+    id: 'code', name: 'Pixel & Code Lab', icon: 'code', tone: 'tone-indigo',
+    tags: ['Technology', 'Art & Design'], slot: 'Weekday evenings', evening: true,
+    next: 'Wednesday, 7:00 PM', place: 'North Campus', mins: 22, format: 'Hybrid',
+    members: 68, vibe: ['Collaborative', 'Project-based', 'A bit competitive'],
+    desc: 'A maker space for students who want to build small games, websites and interactive art together.',
+    atmos: 'Focused but friendly. People pair up on mini projects and demo them at the end of the night.',
+    confirmed: false, updated: 'Last updated 3 weeks ago',
+    cost: '$10 / semester', commitment: '2 hrs / week', lateBus: 'Bus to Central until midnight',
+    source: 'Copied from the club’s Instagram',
+    events: ['code1'],
+  },
+  table: {
+    id: 'table', name: 'Global Table', icon: 'globe', tone: 'tone-lilac',
+    tags: ['Cultural Exchange', 'Volunteering'], slot: 'Weekends', evening: false,
+    next: 'Saturday, 4:00 PM', place: 'International Center', mins: 9, format: 'In person',
+    members: 55, vibe: ['Casual', 'Social', 'Food-focused'],
+    desc: 'Cook, eat and swap languages with students from all over the world. Every month has a different cuisine.',
+    atmos: 'Warm and lively. Tables are mixed so you always meet someone new.',
+    confirmed: true, updated: 'Updated yesterday by club officers',
+    cost: '$5 per dinner', commitment: '2 dinners / month', lateBus: 'Not needed — ends before dark',
+    source: 'Posted by club officers in M-Discover',
+    events: ['table1'],
+  },
+};
+
+const EVENTS = {
+  garden1: {
+    id: 'garden1', club: 'green', title: 'Garden Workday', m: 'Nov', d: '11', w: 'Wed',
+    date: 'Wednesday, Nov 11', time: '6:00 – 7:30 PM', place: 'Campus Garden — meet at the Student Union north entrance',
+    placeShort: 'Campus Garden', format: 'In person', duration: 'About 90 min', cost: 'Free',
+    first: 'No experience needed. Gloves and tools are provided — wear clothes that can get muddy. Look for the green flag at the entrance.',
+    travel: '5-minute walk from the Student Union along the well-lit Library Walk.',
+    ret: 'The event ends around 7:30 PM. A campus shuttle runs from the Main Gate every 15 minutes until 11 PM.',
+  },
+  garden2: {
+    id: 'garden2', club: 'green', title: 'Garden Workday #2: Winter Beds', m: 'Nov', d: '18', w: 'Wed',
+    date: 'Wednesday, Nov 18', time: '6:00 – 7:30 PM', place: 'Campus Garden — meet at the Student Union north entrance',
+    placeShort: 'Campus Garden', format: 'In person', duration: 'About 90 min', cost: 'Free',
+    first: 'Same spot as last time. We’ll be preparing the beds for winter.',
+    travel: '5-minute walk from the Student Union along the well-lit Library Walk.',
+    ret: 'Ends around 7:30 PM. Campus shuttle from the Main Gate every 15 minutes until 11 PM.',
+  },
+  code1: {
+    id: 'code1', club: 'code', title: 'Build Night: Mini Games', m: 'Nov', d: '11', w: 'Wed',
+    date: 'Wednesday, Nov 11', time: '7:00 – 9:00 PM', place: 'North Campus, Engineering Hall Room 204 — or join on video call',
+    placeShort: 'North Campus · Room 204', format: 'Hybrid', duration: 'About 2 hours', cost: 'First visit free, then $10 / semester',
+    first: 'Bring a laptop if you have one. Pairs are formed at the start, so you don’t need a team.',
+    travel: 'About 22 minutes from Central Campus on the campus bus (every 10 minutes).',
+    ret: 'Ends around 9:00 PM. Buses back to Central Campus run every 20 minutes until midnight — or join online from home.',
+  },
+  table1: {
+    id: 'table1', club: 'table', title: 'Dumpling Night & Language Swap', m: 'Nov', d: '14', w: 'Sat',
+    date: 'Saturday, Nov 14', time: '4:00 – 5:30 PM', place: 'International Center, Ground-floor Kitchen',
+    placeShort: 'International Center', format: 'In person', duration: 'About 90 min', cost: '$5 at the door',
+    first: 'All ingredients provided. Let us know about allergies at the door.',
+    travel: '9-minute walk from the main library.',
+    ret: 'Ends at 5:30 PM, before dark. Buses run every 10 minutes on weekends.',
+  },
+};
+
+const FLOW_NAMES = { 1: 'Find a club that fits', 2: 'Review an event and RSVP', 3: 'Decide whether to attend again' };
+const TASKS = {
+  1: 'You are looking for a club that meets on Wednesday evenings and is easy to get home from. Find one option you would like to learn more about.',
+  2: 'Choose a club from the recommendations. Confirm the event time, location, and format, then decide whether to RSVP and add it to your calendar.',
+  3: 'Imagine you just attended your first club meeting. Review a follow-up invitation from the club leader and decide whether to attend the next one.',
+};
+
+/* ---------- Flow mode: set window.FLOW = 1|2|3 to lock the page to one workflow ---------- */
+const FLOW = [1, 2, 3].includes(window.FLOW) ? window.FLOW : null;   // single, locked flow
+const JOURNEY = window.FLOW === 'all';                                 // flows 1 → 2 → 3 in one run
+const MODE = FLOW || (JOURNEY ? 'all' : null);
+const JOURNEY_TASK = { interests: 1, availability: 1, results: 1, club: 2, event: 2, rsvp: 2, invite: 3, done: 3 };
+function startMode() { startTask(FLOW || 1); }
+
+/* ---------- State ---------- */
+const fresh = () => ({
+  route: { name: 'home' },
+  history: [],
+  task: null,
+  taskHidden: false,
+  interests: new Set(),
+  availability: new Set(),   // effective free-time blocks used for matching
+  picked: new Set(),         // blocks chosen by hand
+  availMode: 'pick',         // 'pick' | 'sync' | 'skip'  (A11: sharing is optional, two equal methods)
+  calSynced: false,
+  eventFilter: 'all',        // 'all' | 'free'
+  travel: null,
+  night: null,
+  sort: 'time',
+  savedClubs: new Set(),
+  rsvps: {},            // eventId -> { calendar, reminder }
+  nextChoice: null,     // 'yes' | 'maybe' | 'no'
+});
+let S = fresh();
+
+/* ---------- Navigation ---------- */
+const view = document.getElementById('view');
+function go(name, params = {}, { push = true } = {}) {
+  if (push) S.history.push(S.route);
+  S.route = { name, ...params };
+  render(true);
+}
+function back() {
+  if (!S.history.length && MODE) { startMode(); return; }
+  S.route = S.history.pop() || { name: 'home' };
+  render(true);
+}
+function tabOf(name) {
+  if (['events'].includes(name)) return 'events';
+  if (['plans'].includes(name)) return 'plans';
+  if (name === 'home') return null;
+  return 'discover';
+}
+
+/* ---------- Matching (sample logic only) ---------- */
+function travelLimit() { return S.travel ?? 999; }
+const SYNCED_BLOCKS = ['Weekday evenings', 'Weekends'];   // sample free/busy result
+function timeShared() { return S.availMode !== 'skip' && S.availability.size > 0; }
+function timeFit(c) { return timeShared() ? S.availability.has(c.slot) : null; }   // null = not checked
+function sortedClubs() {
+  const list = Object.values(CLUBS);
+  if (S.sort === 'closest') return list.sort((a, b) => a.mins - b.mins);
+  return list.sort((a, b) => (!!timeFit(b) - !!timeFit(a)) || (interestOverlap(b).length - interestOverlap(a).length) || (a.mins - b.mins));
+}
+function interestOverlap(c) { return c.tags.filter((t) => S.interests.has(t)); }
+function matchReason(c) {
+  const hit = interestOverlap(c);
+  const fit = timeFit(c);
+  const near = c.mins <= travelLimit();
+  let s;
+  if (fit === null) s = hit.length
+    ? `Matches your interest in <b>${INTEREST_PHRASE[hit[0]]}</b>. Meets on <b>${c.slot.toLowerCase()}</b> — add your free times to check the fit.`
+    : `A new interest area for you. Meets on <b>${c.slot.toLowerCase()}</b>.`;
+  else if (hit.length && fit) s = `This fits your interest in <b>${INTEREST_PHRASE[hit[0]]}</b> and your <b>${c.slot.toLowerCase()}</b> availability.`;
+  else if (hit.length) s = `Matches your interest in <b>${INTEREST_PHRASE[hit[0]]}</b>, but it meets on <b>${c.slot.toLowerCase()}</b>.`;
+  else if (fit) s = `A new interest area for you, but it fits your <b>${c.slot.toLowerCase()}</b> availability.`;
+  else s = `Popular with first-year students — a little outside your selected interests and times.`;
+  if (S.night === 'Yes' && c.evening && c.id === 'green') s += ' Ends by 7:30 PM, with a shuttle nearby.';
+  else if (!near) s += ` About ${c.mins} min away — farther than you prefer.`;
+  return s;
+}
+
+/* ---------- Pieces ---------- */
+function taskBar() {
+  if (!S.task) return '';
+  if (S.taskHidden) {
+    return `<div class="back-row" style="margin:0"><span></span><button class="linkish" data-action="task-toggle">${ic('flag')} Show task ${S.task}</button></div>`;
+  }
+  return `<div class="taskbar"><div class="taskbar-inner">${ic('flag')}<div><b>Test task ${S.task}</b><p>${TASKS[S.task]}</p></div><button class="linkish" data-action="task-toggle">Hide</button></div></div>`;
+}
+function backBtn(label = 'Back') {
+  if (MODE && !S.history.length) return '<span></span>';
+  return `<button class="linkish" data-action="back">${ic('arrowL')} ${label}</button>`;
+}
+function saveBtn(clubId, size = 'btn-sm') {
+  const on = S.savedClubs.has(clubId);
+  return `<button class="btn btn-secondary ${size} icon-start ${on ? 'is-on' : ''}" data-action="save" data-club="${clubId}" aria-pressed="${on}">${ic(on ? 'bookmarkFill' : 'bookmark')} ${on ? 'Saved' : 'Save'}</button>`;
+}
+function formatIcon(f) { return f === 'Hybrid' ? 'video' : 'users'; }
+function chip({ id, label, icon, sub, pressed, action, role = 'pressed', grid = false }) {
+  const attr = role === 'radio' ? `role="radio" aria-checked="${pressed}"` : `aria-pressed="${pressed}"`;
+  return `<button class="chip" ${attr} data-action="${action}" data-id="${id}">
+    ${icon ? `<span class="chip-icon">${ic(icon)}</span>` : ''}
+    <span>${label}${sub ? `<span class="chip-sub">${sub}</span>` : ''}</span>
+    <span class="chip-check">${ic('check')}</span>
+  </button>`;
+}
+function eventRow(e, { showClub = false, readOnly = false } = {}) {
+  const c = CLUBS[e.club];
+  const r = S.rsvps[e.id];
+  const open = readOnly ? '<div class="card">' : `<button class="card card-btn" data-action="event" data-event="${e.id}">`;
+  return `${open}
+    <div class="event-item">
+      <div class="date-block"><span class="m">${e.m}</span><span class="d">${e.d}</span><span class="w">${e.w}</span></div>
+      <div class="event-body">
+        ${showClub ? `<span class="small" style="font-weight:600">${c.name}</span>` : ''}
+        <h4>${e.title}</h4>
+        <div class="meta">
+          <div class="meta-row">${ic('clock')}<span>${e.time} · ${e.duration}</span></div>
+          <div class="meta-row">${ic('pin')}<span>${e.placeShort}</span></div>
+        </div>
+        <div class="tags">
+          <span class="tag">${ic(formatIcon(e.format))} ${e.format}</span>
+          ${r ? `<span class="tag good">${ic('check')} RSVP confirmed</span>` : ''}
+        </div>
+      </div>
+      ${readOnly ? '' : ic('chevR').replace('<svg', '<svg class="chev"')}
+    </div>
+  ${readOnly ? '</div>' : '</button>'}`;
+}
+
+/* ---------- Screens ---------- */
+const screens = {
+  home() {
+    return `<section class="screen">
+      <div class="hero">
+        <span class="eyebrow">Find your people</span>
+        <h1 class="title">Discover clubs that actually fit your week.</h1>
+        <p>A clickable prototype for classroom testing. Pick a task to start, or explore freely with the tabs above.</p>
+      </div>
+      <div class="stagger" style="display:flex;flex-direction:column;gap:12px">
+        ${[
+          [1, 'Find a club that fits me', 'Tell us your interests and schedule, then compare three matched clubs.', 'tone-mint'],
+          [2, 'Review an event and RSVP', 'Check a club’s profile and event details, then plan your first visit.', 'tone-sky'],
+          [3, 'Decide whether to attend again', 'Read a follow-up from the club lead and choose your next step.', 'tone-lilac'],
+        ].map(([n, t, d, tone]) => `
+          <article class="card task-card">
+            <div class="task-num ${tone}">${n}</div>
+            <div>
+              <h3>${t}</h3>
+              <p>${d}</p>
+              <button class="btn btn-primary btn-sm icon-end" data-action="start" data-task="${n}">Start ${ic('arrowR')}</button>
+            </div>
+          </article>`).join('')}
+      </div>
+      <button class="linkish" style="align-self:center" data-action="reset">${ic('refresh')} Reset prototype for next tester</button>
+      <p class="disclaimer">All clubs, people and events are fictional. Match explanations are sample prototype content, not proven outcomes.</p>
+    </section>`;
+  },
+
+  interests() {
+    const n = S.interests.size;
+    return `<section class="screen">
+      ${taskBar()}
+      <div class="back-row">${backBtn()}<span></span></div>
+      <div class="progress"><div class="progress-track"><div class="progress-fill" style="width:50%"></div></div><span>Step 1 of 2</span></div>
+      <div>
+        <h1 class="title-sm">What kinds of activities are you interested in?</h1>
+        <p class="small" style="margin-top:6px">Choose as many as you like.</p>
+      </div>
+      <div class="chip-grid">
+        ${INTERESTS.map((i) => chip({ id: i.id, label: i.id, icon: i.icon, sub: i.sub, pressed: S.interests.has(i.id), action: 'interest' })).join('')}
+      </div>
+      <p class="selected-note" aria-live="polite">${n ? `${n} selected` : ''}</p>
+      <div class="sticky-cta">
+        <button class="btn btn-primary btn-block icon-end" data-action="go" data-to="availability" ${n ? '' : 'disabled'}>Continue ${ic('arrowR')}</button>
+        ${n ? '' : '<p class="small" style="text-align:center;margin-top:8px">Select at least one interest to continue.</p>'}
+      </div>
+    </section>`;
+  },
+
+  availability() {
+    const m = S.availMode;
+    const timeOk = m === 'skip' || S.availability.size > 0;
+    const ready = timeOk && S.travel !== null;
+    const hint = !timeOk
+      ? (m === 'sync' ? 'Connect your calendar, or choose another option.' : 'Pick at least one time block, or choose Skip.')
+      : 'Choose how far you’re willing to travel.';
+    const modeBtn = (id, icon, label) => `<button aria-pressed="${m === id}" data-action="avail-mode" data-id="${id}">${ic(icon)} ${label}</button>`;
+    let panel;
+    if (m === 'pick') {
+      panel = `<div class="chip-list">
+        ${AVAIL.map((a) => chip({ id: a.id, label: a.id, icon: a.icon, sub: a.sub, pressed: S.availability.has(a.id), action: 'avail' })).join('')}
+      </div>`;
+    } else if (m === 'sync' && !S.calSynced) {
+      panel = `<div class="card privacy-card">
+        <div class="privacy-head"><span class="privacy-icon">${ic('lock')}</span><div><b>Free/busy only</b><span>M-Discover sees when you’re busy, never event names, places or people.</span></div></div>
+        <button class="btn btn-primary btn-block icon-start" data-action="cal-connect">${ic('link')} Connect calendar</button>
+        <p class="small">Prototype: no real calendar is accessed.</p>
+      </div>`;
+    } else if (m === 'sync') {
+      panel = `<div class="card privacy-card">
+        <div class="privacy-head"><span class="privacy-icon on">${ic('check')}</span><div><b>Calendar connected · free/busy only</b><span>We found these usual free blocks:</span></div></div>
+        <div class="tags">${SYNCED_BLOCKS.map((b) => `<span class="tag good">${ic('check')} ${b}</span>`).join('')}</div>
+        <button class="linkish" data-action="cal-disconnect">Disconnect calendar</button>
+      </div>`;
+    } else {
+      panel = `<div class="info sky">${ic('info')}<div><b>No problem</b>We’ll match on your interests and travel only. You can add free times any time.</div></div>`;
+    }
+    return `<section class="screen">
+      ${taskBar()}
+      <div class="back-row">${backBtn('Edit interests')}<span></span></div>
+      <div class="progress"><div class="progress-track"><div class="progress-fill" style="width:100%"></div></div><span>Step 2 of 2</span></div>
+      <div>
+        <h1 class="title-sm">When are you free, and how far will you go?</h1>
+        <p class="small" style="margin-top:6px">Interests: ${[...S.interests].join(', ')}</p>
+      </div>
+      <h2 class="section-label">When can you usually attend? <span class="optional">(optional)</span></h2>
+      <p class="small" style="margin-top:-8px">Share as much as you like. We only use it to check time fit.</p>
+      <div class="seg seg-fill" role="group" aria-label="How to share your free time">
+        ${modeBtn('pick', 'pen', 'Pick times')}${modeBtn('sync', 'link', 'Calendar')}${modeBtn('skip', 'x', 'Skip')}
+      </div>
+      ${panel}
+      <h2 class="section-label">How far are you willing to travel?</h2>
+      <div class="chip-list" role="radiogroup" aria-label="Travel time">
+        ${TRAVEL.map((t) => chip({ id: t.id, label: t.label, icon: 'walk', pressed: S.travel === t.id, action: 'travel', role: 'radio' })).join('')}
+      </div>
+      <h2 class="section-label">Does getting home at night affect whether you can attend? <span class="optional">(optional)</span></h2>
+      <div class="seg" role="group" aria-label="Getting home at night" style="align-self:flex-start">
+        ${NIGHT.map((n) => `<button aria-pressed="${S.night === n}" data-action="night" data-id="${n}">${S.night === n ? ic('check') : ''}${n}</button>`).join('')}
+      </div>
+      <div class="sticky-cta">
+        <button class="btn btn-primary btn-block icon-end" data-action="go" data-to="results" ${ready ? '' : 'disabled'}>See my matches ${ic('sparkle')}</button>
+        ${ready ? '' : `<p class="small" style="text-align:center;margin-top:8px">${hint}</p>`}
+      </div>
+    </section>`;
+  },
+
+  results() {
+    const list = sortedClubs();
+    return `<section class="screen">
+      ${taskBar()}
+      <div class="back-row">${backBtn('Edit answers')}<span></span></div>
+      <div>
+        <span class="eyebrow">3 clubs for you</span>
+        <h1 class="title-sm" style="margin-top:4px">Your recommendations</h1>
+        <p class="small" style="margin-top:6px">${[...S.interests].join(' · ')} · ${timeShared() ? (S.availMode === 'sync' ? 'Calendar: ' : '') + [...S.availability].join(', ') : 'Free times not shared'} · ${TRAVEL.find((t) => t.id === S.travel)?.label || 'Any distance'}</p>
+        <p class="active-note">${ic('shield')} Active clubs only: each posted or updated in the last 30 days.</p>
+      </div>
+      ${timeShared() ? '' : `<div class="info sky">${ic('clock')}<div><b>Time fit not checked</b>You skipped free times. <button class="linkish inline-link" data-action="go" data-to="availability">Add free times</button></div></div>`}
+      <div class="toolbar">
+        <span class="small" style="display:inline-flex;gap:6px;align-items:center">${ic('sort').replace('<svg', '<svg width="16" height="16"')} Sort by</span>
+        <div class="seg" role="group" aria-label="Sort clubs">
+          <button aria-pressed="${S.sort === 'time'}" data-action="sort" data-id="time">${ic('clock')} Best time fit</button>
+          <button aria-pressed="${S.sort === 'closest'}" data-action="sort" data-id="closest">${ic('pin')} Closest</button>
+        </div>
+      </div>
+      <div class="stagger" style="display:flex;flex-direction:column;gap:12px">
+        ${list.map((c, i) => `
+          <article class="card club-card">
+            <div class="club-head">
+              <div class="club-avatar ${c.tone}">${ic(c.icon)}</div>
+              <div style="min-width:0">
+                <h3>${c.name}</h3>
+                <div class="small">${c.tags.join(' · ')}</div>
+              </div>
+              <span class="rank">#${i + 1}</span>
+            </div>
+            <div class="meta">
+              <div class="meta-row">${ic('calendar')}<span>Next meeting: <b>${c.next}</b></span></div>
+              <div class="meta-row">${ic('pin')}<span>${c.place} · ${c.mins} min away</span></div>
+              <div class="meta-row">${ic(formatIcon(c.format))}<span>${c.format}</span></div>
+              <div class="meta-row">${ic('wallet')}<span><b>${c.cost}</b> · ${c.commitment}</span></div>
+            </div>
+            <div class="tags">
+              ${timeFit(c) === null ? `<span class="tag">Time not checked</span>` : timeFit(c) ? `<span class="tag good">${ic('check')} Fits your time</span>` : `<span class="tag">Outside your times</span>`}
+              ${c.mins <= travelLimit() ? `<span class="tag good">${ic('check')} Within travel range</span>` : `<span class="tag">Farther than you prefer</span>`}
+            </div>
+            <div class="match">${ic('sparkle')}<span><span class="sr-only">Why this match: </span>${matchReason(c)}</span></div>
+            <div class="actions-row">
+              <button class="btn btn-primary btn-sm icon-end" data-action="club" data-club="${c.id}">View club ${ic('arrowR')}</button>
+              ${saveBtn(c.id)}
+            </div>
+          </article>`).join('')}
+      </div>
+      <p class="disclaimer">Match reasons are sample prototype content.</p>
+    </section>`;
+  },
+
+  club() {
+    const c = CLUBS[S.route.club];
+    return `<section class="screen">
+      ${taskBar()}
+      <div class="back-row">${backBtn()}${saveBtn(c.id)}</div>
+      ${finishCard()}
+      <div class="photos" aria-label="Photo placeholders">
+        <div class="photo ph-a">${ic('image')}<span>Photo</span></div>
+        <div class="photo ph-b">${ic('image')}</div>
+        <div class="photo ph-c">${ic('image')}</div>
+      </div>
+      <div class="club-head">
+        <div class="club-avatar ${c.tone}">${ic(c.icon)}</div>
+        <div>
+          <h1 class="title-sm">${c.name}</h1>
+          <div class="small">${c.tags.join(' · ')} · ${c.members} members</div>
+        </div>
+      </div>
+      <div class="fresh ${c.confirmed ? 'ok' : 'old'}">${ic(c.confirmed ? 'shield' : 'history')} ${c.confirmed ? 'Details confirmed · ' : ''}${c.updated}</div>
+      <p class="source-line">${ic('link')} Source: ${c.source}</p>
+      <p class="lead">${c.desc}</p>
+      <div class="detail-grid">
+        <div class="detail"><div class="k">${ic('wallet')} Cost</div><div class="v">${c.cost}</div></div>
+        <div class="detail"><div class="k">${ic('hourglass')} Commitment</div><div class="v">${c.commitment}</div></div>
+        <div class="detail"><div class="k">${ic('calendar')} Next meeting</div><div class="v">${c.next}</div></div>
+        <div class="detail"><div class="k">${ic('bus')} Late bus home</div><div class="v">${c.lateBus}</div></div>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;gap:10px">
+        <h2 class="section-label" style="margin:0;display:flex;gap:6px;align-items:center">${ic('smile').replace('<svg', '<svg width="18" height="18"')} What it’s like</h2>
+        <p style="font-size:14px;line-height:1.5;color:var(--ink-2)">${c.atmos}</p>
+        <div class="tags">${c.vibe.map((v, i) => `<span class="tag ${['indigo', 'lilac', ''][i % 3]}">${v}</span>`).join('')}</div>
+      </div>
+      <h2 class="section-label">Upcoming events</h2>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        ${c.events.map((id) => eventRow(EVENTS[id], { readOnly: FLOW === 1 })).join('')}
+      </div>
+      ${FLOW === 1 ? '' : `<div class="sticky-cta">
+        <button class="btn btn-primary btn-block icon-end" data-action="event" data-event="${c.events[0]}">View event details ${ic('arrowR')}</button>
+      </div>`}
+    </section>`;
+  },
+
+  event() {
+    const e = EVENTS[S.route.event];
+    const c = CLUBS[e.club];
+    const r = S.rsvps[e.id];
+    return `<section class="screen">
+      ${taskBar()}
+      <div class="back-row">${backBtn('Back')}<span></span></div>
+      <div>
+        <span class="eyebrow">${c.name}</span>
+        <h1 class="title-sm" style="margin-top:4px">${e.title}</h1>
+      </div>
+      <div class="detail-grid">
+        <div class="detail"><div class="k">${ic('calendar')} Date</div><div class="v">${e.date}</div></div>
+        <div class="detail"><div class="k">${ic('clock')} Time</div><div class="v">${e.time}</div></div>
+        <div class="detail wide"><div class="k">${ic('pin')} Location</div><div class="v">${e.place}</div></div>
+        <div class="detail"><div class="k">${ic(formatIcon(e.format))} Format</div><div class="v">${e.format}</div></div>
+        <div class="detail"><div class="k">${ic('hourglass')} Duration</div><div class="v">${e.duration}</div></div>
+        <div class="detail wide"><div class="k">${ic('wallet')} Cost</div><div class="v">${e.cost}</div></div>
+      </div>
+      <div class="info lilac">${ic('smile')}<div><b>First time here?</b>${e.first}</div></div>
+      <div class="info sky">${ic('walk')}<div><b>Getting there</b>${e.travel}</div></div>
+      <div class="info mint">${ic('bus')}<div><b>Getting home</b>${e.ret}</div></div>
+      <div class="fresh ${c.confirmed ? 'ok' : 'old'}">${ic(c.confirmed ? 'shield' : 'history')} ${c.confirmed ? 'Details confirmed · ' : ''}${c.updated}</div>
+      <div class="sticky-cta actions">
+        ${r
+          ? `<button class="btn btn-primary btn-block icon-start is-on" data-action="go" data-to="rsvp" data-event="${e.id}">${ic('check')} RSVP confirmed · View</button>`
+          : `<button class="btn btn-primary btn-block icon-start" data-action="rsvp" data-event="${e.id}">${ic('calcheck')} RSVP</button>`}
+        <button class="btn btn-ghost btn-block" data-action="club" data-club="${c.id}">Back to club profile</button>
+      </div>
+    </section>`;
+  },
+
+  rsvp() {
+    const e = EVENTS[S.route.event];
+    const c = CLUBS[e.club];
+    const r = S.rsvps[e.id] || {};
+    const isW2 = e.id !== 'garden2';
+    return `<section class="screen">
+      ${taskBar()}
+      <div class="success stagger">
+        <div class="success-icon">${ic('check')}</div>
+        <h1 class="title-sm">You’re planning to attend.</h1>
+        <p class="small">${e.title} · ${e.date}, ${e.time}<br>${e.placeShort} · ${e.format}</p>
+        <span class="tag good">${ic('check')} RSVP confirmed</span>
+      </div>
+      <div class="card">
+        ${toggleRow('calendar', e.id, r.calendar, 'Add to calendar', 'Added to calendar', 'Saves the time & place', ic('calendar'), ic('calcheck'))}
+        <div class="divider"></div>
+        ${toggleRow('reminder', e.id, r.reminder, 'Remind me the day before', 'Reminder on', `We’ll nudge you on ${prevDay(e)}`, ic('bell'), ic('bellOn'))}
+      </div>
+      <p class="disclaimer" style="text-align:start">Prototype: no real calendar access or notifications are used.</p>
+      ${finishCard()}
+      <div class="actions">
+        ${isW2 && !FLOW ? `<button class="btn btn-primary btn-block icon-end" data-action="start" data-task="3">Next: after the event ${ic('arrowR')}</button>` : ''}
+        ${FLOW ? '' : `<div class="actions-row">
+          <button class="btn btn-secondary btn-sm" data-action="tab" data-tab="plans">View My Plans</button>
+          <button class="btn btn-secondary btn-sm" data-action="club" data-club="${c.id}">Club profile</button>
+        </div>`}
+        <button class="linkish" style="align-self:center;color:var(--muted)" data-action="cancel-rsvp" data-event="${e.id}">Cancel RSVP</button>
+      </div>
+    </section>`;
+  },
+
+  invite() {
+    const e = EVENTS.garden2;
+    return `<section class="screen">
+      ${taskBar()}
+      <div class="back-row"><span class="new-dot">New message · just now</span><span class="small">Campus Green Team</span></div>
+      <div class="card" style="display:flex;gap:10px;align-items:center;padding:12px 14px">
+        <div class="club-avatar tone-mint" style="width:40px;height:40px;border-radius:12px">${ic('check')}</div>
+        <div class="small">You attended <b style="color:var(--ink)">Garden Workday</b> · Wed, Nov 11</div>
+      </div>
+      <div class="msg">
+        <div class="msg-avatar" aria-hidden="true">JR</div>
+        <div class="bubble">
+          <div class="from">Jordan R. · Club lead</div>
+          Thanks for joining us today! We’ll be working in the campus garden again next Wednesday. We’d love to see you there.
+        </div>
+      </div>
+      <article class="card" style="display:flex;flex-direction:column;gap:12px">
+        <span class="eyebrow">Next meeting</span>
+        <h2 class="title-sm" style="font-size:18px">${e.title}</h2>
+        <div class="detail-grid">
+          <div class="detail"><div class="k">${ic('calendar')} Date</div><div class="v">${e.date}</div></div>
+          <div class="detail"><div class="k">${ic('clock')} Time</div><div class="v">${e.time}</div></div>
+          <div class="detail wide"><div class="k">${ic('pin')} Location</div><div class="v">${e.place}</div></div>
+          <div class="detail wide"><div class="k">${ic('users')} Format</div><div class="v">${e.format} · ${e.duration}</div></div>
+        </div>
+        ${FLOW ? '' : `<button class="linkish" data-action="event" data-event="${e.id}" style="align-self:flex-start">See full event details ${ic('chevR')}</button>`}
+      </article>
+      <h2 class="section-label">Will you come next time?</h2>
+      <div class="actions">
+        <button class="btn btn-primary btn-block icon-start" data-action="choose" data-id="yes">${ic('calcheck')} I’ll attend</button>
+        <button class="btn btn-secondary btn-block" data-action="choose" data-id="maybe">I’m not sure yet</button>
+        <button class="btn btn-ghost btn-block" data-action="choose" data-id="no">I can’t attend this time</button>
+      </div>
+    </section>`;
+  },
+
+  done() {
+    const e = EVENTS.garden2;
+    const ch = S.nextChoice;
+    const r = S.rsvps[e.id] || {};
+    const content = {
+      yes: `<div class="success-icon">${ic('check')}</div>
+        <h1 class="title-sm">See you next Wednesday!</h1>
+        <p class="small">${e.title}<br>${e.date}, ${e.time} · ${e.placeShort}</p>
+        <span class="tag good">${ic('check')} RSVP confirmed</span>`,
+      maybe: `<div class="success-icon neutral">${ic('hourglass')}</div>
+        <h1 class="title-sm">No rush — decide later.</h1>
+        <p class="small">We saved this invite in My Plans. You can respond any time before ${e.date}.</p>
+        <span class="tag indigo">${ic('bookmark')} Saved for later</span>`,
+      no: `<div class="success-icon quiet">${ic('check')}</div>
+        <h1 class="title-sm">Got it — maybe next time.</h1>
+        <p class="small">You won’t be marked as attending. Jordan will still share future meetings with you.</p>
+        <span class="tag">Response sent</span>`,
+    }[ch];
+    return `<section class="screen">
+      ${taskBar()}
+      <div class="success stagger">${content}</div>
+      ${ch === 'yes' ? `<div class="card">${toggleRow('calendar', e.id, r.calendar, 'Add to calendar', 'Added to calendar', 'Saves the time & place', ic('calendar'), ic('calcheck'))}</div>` : ''}
+      ${finishCard()}
+      <div class="actions">
+        ${FLOW ? '' : `<button class="btn ${MODE ? 'btn-secondary' : 'btn-primary'} btn-block" data-action="tab" data-tab="plans">View My Plans</button>
+        <button class="btn btn-secondary btn-block" data-action="club" data-club="green">Back to club profile</button>`}
+        <button class="linkish" style="align-self:center" data-action="go" data-to="invite" data-push="0">Change my response</button>
+      </div>
+    </section>`;
+  },
+
+  events() {
+    const all = Object.values(EVENTS).filter((e) => e.id !== 'garden2' || S.nextChoice);
+    const free = S.eventFilter === 'free';
+    const list = free ? all.filter((e) => timeShared() && S.availability.has(CLUBS[e.club].slot)) : all;
+    let body;
+    if (free && !timeShared()) body = `<div class="empty"><b>Share your free times to use this filter</b>Pick a few time blocks or sync free/busy. <button class="linkish inline-link" data-action="go" data-to="availability">Add free times</button></div>`;
+    else if (!list.length) body = `<div class="empty"><b>No events in your free times</b>Try “All events” to see everything.</div>`;
+    else body = `<div class="stagger" style="display:flex;flex-direction:column;gap:10px">${list.map((e) => eventRow(e, { showClub: true })).join('')}</div>`;
+    return `<section class="screen">
+      <div>
+        <h1 class="title-sm">Upcoming events</h1>
+        <p class="small" style="margin-top:6px">Open any event to see time, location, cost, format and travel tips.</p>
+      </div>
+      <div class="seg" role="group" aria-label="Filter events" style="align-self:flex-start">
+        <button aria-pressed="${!free}" data-action="event-filter" data-id="all">All events</button>
+        <button aria-pressed="${free}" data-action="event-filter" data-id="free">${ic('filter')} When I’m free</button>
+      </div>
+      ${body}
+    </section>`;
+  },
+
+  plans() {
+    const going = Object.keys(S.rsvps).map((id) => EVENTS[id]);
+    const saved = [...S.savedClubs].map((id) => CLUBS[id]);
+    const pending = S.nextChoice === 'maybe';
+    return `<section class="screen">
+      <div><h1 class="title-sm">My Plans</h1><p class="small" style="margin-top:6px">Everything you’ve RSVP’d to or saved.</p></div>
+
+      ${pending ? `<h2 class="section-label">Waiting for your reply</h2>
+        <button class="card card-btn" data-action="go" data-to="invite">
+          <div class="event-item">
+            <div class="date-block"><span class="m">Nov</span><span class="d">18</span><span class="w">Wed</span></div>
+            <div class="event-body"><span class="small" style="font-weight:600">Campus Green Team</span><h4>${EVENTS.garden2.title}</h4><span class="tag indigo" style="align-self:flex-start">${ic('message')} Respond to invite</span></div>
+            ${ic('chevR').replace('<svg', '<svg class="chev"')}
+          </div>
+        </button>` : ''}
+
+      <h2 class="section-label">Going${going.length ? `<span class="count">${going.length}</span>` : ''}</h2>
+      ${going.length ? going.map((e) => {
+        const r = S.rsvps[e.id];
+        return `<div class="card" style="display:flex;flex-direction:column;gap:10px">
+          <button class="card-btn" style="background:none;border:0;padding:0" data-action="event" data-event="${e.id}">
+            <div class="event-item">
+              <div class="date-block"><span class="m">${e.m}</span><span class="d">${e.d}</span><span class="w">${e.w}</span></div>
+              <div class="event-body"><span class="small" style="font-weight:600">${CLUBS[e.club].name}</span><h4>${e.title}</h4><span class="small">${e.time} · ${e.placeShort}</span></div>
+              ${ic('chevR').replace('<svg', '<svg class="chev"')}
+            </div>
+          </button>
+          <div class="tags">
+            <span class="tag good">${ic('check')} RSVP confirmed</span>
+            ${r.calendar ? `<span class="tag good">${ic('calcheck')} In calendar</span>` : ''}
+            ${r.reminder ? `<span class="tag good">${ic('bellOn')} Reminder on</span>` : ''}
+          </div>
+        </div>`;
+      }).join('') : `<div class="empty"><b>No plans yet</b>RSVP to an event and it will show up here.</div>`}
+
+      ${S.nextChoice === 'no' ? `<p class="small">You declined ${EVENTS.garden2.title}. <button class="linkish" data-action="go" data-to="invite" style="min-height:0;padding:0">Change</button></p>` : ''}
+
+      <h2 class="section-label">Saved clubs${saved.length ? `<span class="count">${saved.length}</span>` : ''}</h2>
+      ${saved.length ? saved.map((c) => `
+        <div class="card club-head" style="padding:12px 14px">
+          <div class="club-avatar ${c.tone}" style="width:40px;height:40px;border-radius:12px">${ic(c.icon)}</div>
+          <div style="flex:1;min-width:0"><h3 style="font-size:15px">${c.name}</h3><div class="small">Next: ${c.next}</div></div>
+          <button class="btn btn-secondary btn-sm" data-action="club" data-club="${c.id}">View</button>
+        </div>`).join('') : `<div class="empty"><b>No saved clubs</b>Tap “Save” on any club to keep it here.</div>`}
+    </section>`;
+  },
+};
+
+function finishCard() {
+  if (JOURNEY) {
+    if (S.route.name !== 'done') return '';
+    return `<div class="card finish">
+    <div class="finish-head"><span class="finish-icon">${ic('check')}</span><div><b>All 3 tasks complete</b><span>You went from finding a club to deciding whether to return.</span></div></div>
+    <a class="btn btn-primary btn-block icon-start" href="index.html">${ic('arrowL')} Back to all flows</a>
+  </div>`;
+  }
+  const end = { 1: 'club', 2: 'rsvp', 3: 'done' }[FLOW];
+  if (!FLOW || S.route.name !== end) return '';
+  const msg = {
+    1: 'You found a club you’d like to learn more about.',
+    2: 'You reviewed the event and made your RSVP choices.',
+    3: 'You responded to the club lead’s invitation.',
+  }[FLOW];
+  return `<div class="card finish">
+    <div class="finish-head"><span class="finish-icon">${ic('check')}</span><div><b>Task ${FLOW} complete</b><span>${msg}</span></div></div>
+    <a class="btn btn-primary btn-block icon-start" href="index.html">${ic('arrowL')} Back to all flows</a>
+  </div>`;
+}
+function prevDay(e) { return { '11': 'Tue, Nov 10', '18': 'Tue, Nov 17', '14': 'Fri, Nov 13' }[e.d]; }
+function toggleRow(kind, eventId, on, offLabel, onLabel, hint, offIcon, onIcon) {
+  return `<div class="toggle-row ${on ? 'on' : ''}">
+    <div class="ti">${on ? onIcon : offIcon}</div>
+    <div class="tt"><b>${on ? onLabel : offLabel}</b><span>${on ? (kind === 'calendar' ? 'Added ✓ — tap to remove' : 'On ✓ — tap to turn off') : hint}</span></div>
+    <button class="btn btn-sm ${on ? 'btn-secondary is-on' : 'btn-primary'}" data-action="toggle" data-kind="${kind}" data-event="${eventId}" aria-pressed="${!!on}">
+      ${on ? `${ic('check')} ${kind === 'calendar' ? 'Added' : 'On'}` : (kind === 'calendar' ? 'Add' : 'Turn on')}
+    </button>
+  </div>`;
+}
+
+/* ---------- Render ---------- */
+function render(scrollTop = false) {
+  const name = S.route.name;
+  if (JOURNEY && JOURNEY_TASK[name]) S.task = JOURNEY_TASK[name];
+  view.innerHTML = screens[name]();
+  const t = tabOf(name);
+  document.querySelectorAll('.tab').forEach((b) => {
+    if (b.dataset.tab === t) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
+  if (scrollTop) { window.scrollTo({ top: 0 }); view.focus({ preventScroll: true }); }
+}
+// Re-render without replaying the screen entrance (for in-place state changes)
+function refresh() {
+  const y = window.scrollY;
+  const focusKey = document.activeElement?.dataset ? JSON.stringify(document.activeElement.dataset) : null;
+  view.innerHTML = screens[S.route.name]();
+  view.querySelectorAll('.screen, .stagger > *, .success-icon').forEach((el) => (el.style.animation = 'none'));
+  window.scrollTo({ top: y });
+  if (focusKey) {
+    const match = [...view.querySelectorAll('button')].find((b) => JSON.stringify(b.dataset) === focusKey);
+    match?.focus({ preventScroll: true });
+  }
+}
+
+/* ---------- Toast ---------- */
+const toastEl = document.getElementById('toast');
+let toastT;
+function toast(msg) {
+  toastEl.innerHTML = `${ic('check')}<span>${msg}</span>`;
+  toastEl.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => toastEl.classList.remove('show'), 1800);
+}
+
+/* ---------- Actions ---------- */
+function startTask(n) {
+  S.task = n; S.taskHidden = false;
+  S.history = MODE ? [] : [{ name: 'home' }];
+  if (n === 1) { S.route = { name: 'interests' }; }
+  if (n === 2) {
+    // Pre-fill sample answers so testers start from recommendations
+    if (!S.interests.size) S.interests = new Set(['Outdoors', 'Volunteering']);
+    if (!S.availability.size) { S.availMode = 'pick'; S.picked = new Set(['Weekday evenings']); S.availability = new Set(S.picked); }
+    if (S.travel === null) S.travel = 15;
+    if (S.night === null) S.night = 'Yes';
+    S.route = { name: 'results' };
+  }
+  if (n === 3) {
+    S.rsvps.garden1 = S.rsvps.garden1 || { calendar: false, reminder: false };
+    S.nextChoice = null;
+    S.route = { name: 'invite' };
+  }
+  render(true);
+}
+
+document.addEventListener('click', (ev) => {
+  const el = ev.target.closest('[data-action]');
+  if (!el || el.disabled) return;
+  const d = el.dataset;
+  switch (d.action) {
+    case 'home': if (MODE) { S = fresh(); startMode(); break; } S.task = null; S.history = []; S.route = { name: 'home' }; render(true); break;
+    case 'start': startTask(+d.task); break;
+    case 'reset': S = fresh(); if (MODE) startMode(); else render(true); toast(MODE ? 'Restarted' : 'Prototype reset'); break;
+    case 'back': back(); break;
+    case 'task-toggle': S.taskHidden = !S.taskHidden; refresh(); break;
+    case 'tab': {
+      S.history = [];
+      if (d.tab === 'discover') {
+        S.route = { name: S.interests.size && S.availability.size && S.travel !== null ? 'results' : 'interests' };
+        if (S.route.name === 'results') S.history = [{ name: 'availability' }];
+        else S.history = MODE ? [] : [{ name: 'home' }];
+      } else S.route = { name: d.tab };
+      render(true);
+      break;
+    }
+    case 'go': {
+      const params = d.event ? { event: d.event } : {};
+      go(d.to, params, { push: d.push !== '0' });
+      break;
+    }
+    case 'interest':
+      S.interests.has(d.id) ? S.interests.delete(d.id) : S.interests.add(d.id);
+      refresh(); break;
+    case 'avail':
+      S.picked.has(d.id) ? S.picked.delete(d.id) : S.picked.add(d.id);
+      S.availability = new Set(S.picked);
+      refresh(); break;
+    case 'avail-mode':
+      S.availMode = d.id;
+      S.availability = d.id === 'pick' ? new Set(S.picked) : d.id === 'sync' && S.calSynced ? new Set(SYNCED_BLOCKS) : new Set();
+      refresh(); break;
+    case 'cal-connect':
+      S.calSynced = true; S.availability = new Set(SYNCED_BLOCKS);
+      toast('Calendar connected · free/busy only'); refresh(); break;
+    case 'cal-disconnect':
+      S.calSynced = false; S.availability = new Set();
+      toast('Calendar disconnected'); refresh(); break;
+    case 'event-filter':
+      if (S.eventFilter !== d.id) { S.eventFilter = d.id; refresh(); }
+      break;
+    case 'travel': S.travel = +d.id; refresh(); break;
+    case 'night': S.night = S.night === d.id ? null : d.id; refresh(); break;
+    case 'sort':
+      if (S.sort !== d.id) { S.sort = d.id; render(false); toast(d.id === 'time' ? 'Sorted by best time fit' : 'Sorted by closest'); }
+      break;
+    case 'save': {
+      const id = d.club;
+      if (S.savedClubs.has(id)) { S.savedClubs.delete(id); toast('Removed from saved'); }
+      else { S.savedClubs.add(id); toast(`Saved ${CLUBS[id].name}`); }
+      refresh(); break;
+    }
+    case 'club': go('club', { club: d.club }); break;
+    case 'event': go('event', { event: d.event }); break;
+    case 'rsvp':
+      S.rsvps[d.event] = { calendar: false, reminder: false };
+      go('rsvp', { event: d.event });
+      toast('RSVP confirmed');
+      break;
+    case 'cancel-rsvp':
+      delete S.rsvps[d.event];
+      toast('RSVP cancelled');
+      back();
+      break;
+    case 'toggle': {
+      const r = S.rsvps[d.event] || (S.rsvps[d.event] = { calendar: false, reminder: false });
+      r[d.kind] = !r[d.kind];
+      if (d.kind === 'calendar') toast(r.calendar ? 'Added to calendar' : 'Removed from calendar');
+      else toast(r.reminder ? 'Reminder on' : 'Reminder off');
+      refresh(); break;
+    }
+    case 'choose': {
+      S.nextChoice = d.id;
+      if (d.id === 'yes') { S.rsvps.garden2 = S.rsvps.garden2 || { calendar: false, reminder: false }; toast('RSVP confirmed'); }
+      else { delete S.rsvps.garden2; toast(d.id === 'maybe' ? 'Saved — respond later' : 'Response sent'); }
+      go('done');
+      break;
+    }
+  }
+});
+
+if (MODE) {
+  const label = FLOW ? `Flow ${FLOW} of 3` : 'Flows 1–3';
+  document.title = FLOW ? `M-Discover · Flow ${FLOW}: ${FLOW_NAMES[FLOW]}` : 'M-Discover · Flows 1–3: Full journey';
+  document.querySelector('.proto-pill').outerHTML = `<div class="flow-tools"><span class="proto-pill">${label}</span><button class="btn btn-ghost btn-sm" data-action="reset" aria-label="Restart for the next tester">${ic('refresh')} Restart</button></div>`;
+  if (FLOW) document.querySelector('.tabs').remove();   // single flows: no tab bar, so testers stay inside the task
+  startMode();
+} else if (window.FLOW !== 'app') {
+  render();
+}
+
+</script>
+</body>
+</html>
